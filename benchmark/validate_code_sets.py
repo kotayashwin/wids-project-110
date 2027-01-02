@@ -144,9 +144,20 @@ def check_logic(entry: dict, problem: Problem) -> list[str]:
        -> ["the code gives the right answer on failing_input, so it does not show the bug"]
     5. Otherwise [] (a wrong answer, a crash or a timeout all show the bug).
     """
-    # TODO (Task 2)
-    raise NotImplementedError("Task 2: check_logic")
+    expected = reference_output(
+        problem = problem,
+        input_text = entry["failing_input"]
+    )
+    if expected is None:
+        return ["failing_input does not follow the problem's input rules"]
 
+    r = run_code(entry["code"], entry["language"], entry["failing_input"], time_limit=TIME_LIMIT)
+    if r.verdict == "CE":
+        return ["the code does not compile (use kind syntax_and_logic)"]
+    elif r.verdict == "OK" and outputs_match(r.stdout, expected):
+        return ["the code gives the right answer on failing_input, so it does not show the bug"]
+    else:
+        return []
 
 def check_syntax_and_logic(entry: dict, problem: Problem) -> list[str]:
     """The code must not compile, and the repaired copy must show a real logic bug.
@@ -181,19 +192,27 @@ def check_slow(entry: dict, problem: Problem) -> list[str]:
     # Replace it with your own code if you want to go further.
     return ["not checked: check_slow is optional and not written yet"]
 
-
 def check_correct(entry: dict, problem: Problem) -> list[str]:
     """A correct entry must agree with the reference everywhere we look.
 
     Inputs to try: the sample inputs ([s["input"] for s in problem.samples]) followed by
     random_inputs(problem, RANDOM_TESTS).
     On the first input where the verdict is not OK or the output differs from reference_output
-    -> [f"the code is wrong on this input:\\n{text}"]   (the input helps the author fix it)
+    -> [f"the code is wrong on this input:\n{text}"]   (the input helps the author fix it)
     Otherwise [].
     """
-    # TODO (Task 2)
-    raise NotImplementedError("Task 2: check_correct")
+    sample_inputs = [s["input"] for s in problem.samples]
+    inputs = sample_inputs + random_inputs(problem, RANDOM_TESTS)
 
+    for text in inputs:
+        expected = reference_output(problem, text)
+        if expected is None:
+            continue
+        r = run_code(entry["code"], entry["language"], text, time_limit=TIME_LIMIT)
+        if r.verdict != "OK" or not outputs_match(r.stdout, expected):
+            return [f"the code is wrong on this input:\n{text}"]
+
+    return []
 
 # ----------------------------------------------------------------------------
 # Given: putting it together

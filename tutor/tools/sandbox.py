@@ -76,7 +76,7 @@ runpy.run_path(sys.argv[1], run_name="__main__")
 '''
 
 CPP_FLAGS = ["-std=c++17", "-O1", "-g", "-fsanitize=address,undefined",
-             "-fno-sanitize-recover=all", "-D_GLIBCXX_DEBUG"]
+             "-fno-sanitize-recover=address", "-D_GLIBCXX_DEBUG"]
 CPP_COMPILER = os.environ.get("CXX", "g++")
 
 
@@ -125,8 +125,12 @@ def _run_with_limits(cmd: list[str], input_text: str, folder: str, time_limit: f
                      memory_mb: int | None, output_mb: int):
     """Run a command with all the limits. Given.
     Returns (returncode, stdout, stderr, timed_out, seconds)."""
-    env = {"PATH": os.environ.get("PATH", ""), "PYTHONIOENCODING": "utf-8",
-           "ASAN_OPTIONS": "detect_leaks=0:handle_abort=1"}
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "PYTHONIOENCODING": "utf-8",
+        "ASAN_OPTIONS": "detect_leaks=0:handle_abort=1",
+        "UBSAN_OPTIONS": "halt_on_error=0",
+    }
     out_path = os.path.join(folder, "stdout.txt")
     preexec = None
     if resource is not None:
@@ -196,6 +200,8 @@ def _sig(name: str) -> int | None:
 def classify(returncode: int | None, stderr: str, timed_out: bool) -> str:
     if timed_out:
         return "TLE"
+    if "runtime error:" in stderr:
+        return "RE"
     if returncode == 0:
         return "OK"
     if "MemoryError" in stderr:
